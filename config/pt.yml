@@ -1,0 +1,15 @@
+catalog: mlops_pt
+schema: churn
+model_name: mlops_pt.churn.churn_rf
+model_alias: Challenger
+n_samples: 500
+random_state: 42
+test_size: 0.2
+n_estimators: 100
+max_depth: 6
+features_write_mode: overwrite
+predictions_write_mode: overwrite
+tables:
+  raw_customers: mlops_pt.churn.raw_customers
+  features_customers: mlops_pt.churn.features_customers
+  batch_predictions: mlops_pt.churn.batch_predictions

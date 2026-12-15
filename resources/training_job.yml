@@ -1,0 +1,31 @@
+resources:
+  jobs:
+    training_job:
+      name: mlops-churn-training-${bundle.target}
+      job_clusters:
+        - job_cluster_key: mlops_single_node
+          new_cluster:
+            spark_version: 15.4.x-cpu-ml-scala2.12
+            node_type_id: Standard_DS3_v2
+            num_workers: 0
+            data_security_mode: SINGLE_USER
+            spark_conf:
+              spark.databricks.cluster.profile: singleNode
+              spark.master: local[*]
+            custom_tags:
+              ResourceClass: SingleNode
+      tasks:
+        - task_key: train
+          job_cluster_key: mlops_single_node
+          notebook_task:
+            notebook_path: ../notebooks/02_orquestador_batch.py
+            base_parameters:
+              env: ${var.env}
+              task: train
+          libraries:
+            - pypi:
+                package: scikit-learn
+            - pypi:
+                package: mlflow
+            - pypi:
+                package: pyyaml

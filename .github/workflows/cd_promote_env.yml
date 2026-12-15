@@ -1,0 +1,56 @@
+name: CD promote environment
+
+on:
+  push:
+    branches:
+      - release
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate-bundle:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH_NAME: ${{ github.ref_name }}
+      DATABRICKS_HOST_QA: ${{ secrets.DATABRICKS_HOST_QA }}
+      DATABRICKS_TOKEN_QA: ${{ secrets.DATABRICKS_TOKEN_QA }}
+      DATABRICKS_HOST_PROD: ${{ secrets.DATABRICKS_HOST_PROD }}
+      DATABRICKS_TOKEN_PROD: ${{ secrets.DATABRICKS_TOKEN_PROD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select workspace credentials
+        id: select
+        run: |
+          set -eu
+          if [ "$BRANCH_NAME" = "main" ]; then
+            echo "target=prod" >> "$GITHUB_OUTPUT"
+            host="$DATABRICKS_HOST_PROD"
+            token="$DATABRICKS_TOKEN_PROD"
+            missing="DATABRICKS_HOST_PROD and DATABRICKS_TOKEN_PROD"
+          else
+            echo "target=qa" >> "$GITHUB_OUTPUT"
+            host="$DATABRICKS_HOST_QA"
+            token="$DATABRICKS_TOKEN_QA"
+            missing="DATABRICKS_HOST_QA and DATABRICKS_TOKEN_QA"
+          fi
+          if [ -z "$host" ]; then
+            echo "DATABRICKS_HOST=" >> "$GITHUB_ENV"
+            echo "DATABRICKS_TOKEN=" >> "$GITHUB_ENV"
+            echo "Workspace credentials are not configured ($missing)."
+            echo "Skipping databricks bundle validate until that workspace is provisioned."
+          else
+            echo "DATABRICKS_HOST=$host" >> "$GITHUB_ENV"
+            echo "DATABRICKS_TOKEN=$token" >> "$GITHUB_ENV"
+          fi
+
+      - name: Install Databricks CLI
+        if: env.DATABRICKS_HOST != ''
+        uses: databricks/setup-cli@v1.31.0
+
+      - name: Validate bundle
+        if: env.DATABRICKS_HOST != ''
+        run: databricks bundle validate -t "${{ steps.select.outputs.target }}"

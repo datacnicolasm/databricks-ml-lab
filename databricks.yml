@@ -1,0 +1,31 @@
+bundle:
+  name: mlops_batch_churn
+
+include:
+  - resources/*.yml
+
+variables:
+  env:
+    description: Environment key passed to the jobs (pt, qa, prod).
+    default: pt
+
+targets:
+  pt:
+    default: true
+    mode: development
+    workspace:
+      host: https://adb-PLACEHOLDER-pt.azuredatabricks.net
+    variables:
+      env: pt
+  qa:
+    mode: production
+    workspace:
+      host: https://adb-PLACEHOLDER-qa.azuredatabricks.net
+    variables:
+      env: qa
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-PLACEHOLDER-prod.azuredatabricks.net
+    variables:
+      env: prod
